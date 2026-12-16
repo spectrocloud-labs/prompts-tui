@@ -3,6 +3,8 @@ package prompts
 import (
 	"reflect"
 	"testing"
+
+	"github.com/spectrocloud-labs/prompts-tui/prompts/mocks"
 )
 
 func TestSplitEditorCommand(t *testing.T) {
@@ -91,6 +93,50 @@ func TestSplitEditorCommand(t *testing.T) {
 			}
 			if !reflect.DeepEqual(got, c.want) {
 				t.Fatalf("splitEditorCommand(%q) = %v, want %v", c.in, got, c.want)
+			}
+		})
+	}
+}
+
+func TestEditFileValidatedByLinePreservesTrailingSeparatorChars(t *testing.T) {
+	cases := []struct {
+		name      string
+		separator string
+		edited    string
+		want      string
+	}{
+		{
+			name:      "last entry ends in separator character",
+			separator: ".",
+			edited:    "a.example\nexample.com.\n",
+			want:      "a.example.example.com.",
+		},
+		{
+			name:      "last entry ends in part of multi-character separator",
+			separator: ", ",
+			edited:    "bar\nfoo,\n",
+			want:      "bar, foo,",
+		},
+		{
+			name:      "trailing blank lines add no separator",
+			separator: ",",
+			edited:    "a\nb\n\n\n",
+			want:      "a,b",
+		},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			orig := GetCmdExecutor
+			t.Cleanup(func() { GetCmdExecutor = orig })
+			editor := &mocks.MockFileEditor{FileContents: []string{c.edited}}
+			GetCmdExecutor = editor.GetCmdExecutor
+
+			got, err := EditFileValidatedByLine("", "", c.separator, nil, 0)
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			if got != c.want {
+				t.Fatalf("got %q, want %q", got, c.want)
 			}
 		})
 	}

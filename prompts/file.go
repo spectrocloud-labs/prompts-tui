@@ -190,7 +190,7 @@ func EditFileValidatedByLine(prompt, content, separator string, lineValidate fun
 			continue
 		}
 
-		content = strings.TrimRight(strings.Join(finalLines, separator), separator)
+		content = strings.Join(finalLines, separator)
 		return content, err
 	}
 }
